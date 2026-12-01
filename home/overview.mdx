@@ -77,13 +77,14 @@ gathered from the subject first.
 ### Product
 
 A [product](/api-overview/querying/products) is the unit of data you furnish or
-query — a standardized package rather than a raw table. The network currently
-offers KYC and KYB certificates (consolidated identity-verification outcomes for
-consumers and businesses) and two screening lists (a bank-specific bad-actor
-list and a cross-bank financial-crimes watch list). Each product exposes a
-`query` operation and, where applicable, `furnish` and `query/soft` — for
-example `POST /v1/products/kyc_certificate_snapshot/query`. Two non-billable
-checks help before you commit to a billable query: `POST /v1/products/check` reports per-furnisher field
+query — a standardized package rather than a raw table. Over the REST API the
+network currently offers KYC and KYB certificates (consolidated
+identity-verification outcomes for consumers and businesses) and two screening
+lists (a bank-specific bad-actor list and a cross-bank financial-crimes watch
+list). Each product exposes a `query` operation and, where applicable,
+`furnish` and `query/soft` — for example
+`POST /v1/products/kyc_certificate_snapshot/query`. Two non-billable checks
+help before you commit to a billable query: `POST /v1/products/check` reports per-furnisher field
 [coverage](/api-overview/querying/coverage-check), and the certificate soft
 checks (`POST /v1/products/kyc_certificate_snapshot/query/soft` and
 `POST /v1/products/kyb_certificate_snapshot/query/soft`) report whether the
@@ -104,7 +105,7 @@ created and configured in the dashboard; the API can list and read them.
 
 A query can name a `policy_id`. If it doesn't, the querying policy currently
 assigned to the first network in `network_ids` applies to all the networks in
-the query.
+the query — and if no policy is assigned there, the product's own rules apply.
 
 ### Entitlement
 

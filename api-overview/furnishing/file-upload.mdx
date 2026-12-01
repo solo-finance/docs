@@ -23,8 +23,8 @@ to a subject and persist it.
 A JSONL file is UTF-8 text with **one JSON object per line**:
 
 ```text furnish_records.jsonl
-{"_type":"kyc_certificate","ssn":"123456789","dob":"1990-01-01","first_name":"Alice","last_name":"Anderson"}
-{"_type":"kyb_certificate","ein":"987654321","jurisdiction":"DE","legal_name":"Acme Holdings LLC"}
+{"_type":"mapping_events","ssn":"123456789","dob":"1990-01-01","first_name":"Alice","last_name":"Anderson"}
+{"_type":"mapping_business_events","ein":"987654321","jurisdiction":"DE","legal_name":"Acme Holdings LLC"}
 ```
 
 - **Extension** — `.jsonl`.
@@ -33,6 +33,9 @@ A JSONL file is UTF-8 text with **one JSON object per line**:
   the rest of the file still ingests.
 - **Field names** are whatever your network's mapping reads — the example above
   is illustrative. Write identifiers such as SSNs and EINs as strings.
+- **`_type`** must match what a mapping in the target network claims. The two
+  values above are the ones SOLO's shipped consumer and business defaults
+  claim; a mapping's author can change the claimed value.
 
 For dashboard uploads, the filename must have exactly one dot and a name made
 of letters, digits, underscores, and hyphens — `consumers_aug.jsonl` is valid;
@@ -50,12 +53,10 @@ receive the record:
 - A record is sent to **every active mapping** in the target network that claims
   its `_type`. One record can therefore feed several mappings.
 - A record whose `_type` **no mapping claims** is counted as *unmatched* and
-  skipped. Unmatched records never fail the file: they're expected when a file
-  carries record kinds this network doesn't ingest.
-- A mapping's assignment to a network can be bounded to a date window. A record
-  whose type is claimed but that arrives outside every claiming mapping's
-  window is reported separately from an unclaimed type, so the two causes are
-  easy to tell apart.
+  skipped. Unmatched records never fail the file and aren't counted as
+  failures — they're expected when a file carries record kinds this network
+  doesn't ingest — but they are reported: the unmatched count, plus an entry in
+  the upload's error list naming the record type.
 
 The rest of each record is whatever your mapping reads. The mapping's source
 schema, shown on the feed in the dashboard, lists the fields it requires.

@@ -37,7 +37,7 @@ transport, batch size, and how much automation you want to build.
 | | REST furnish | Dashboard upload | SFTP drops |
 |---|---|---|---|
 | **Endpoint / transport** | `POST /v1/products/kyc_certificate_snapshot/furnish`, `POST /v1/products/kyb_certificate_snapshot/furnish` | The SOLO dashboard | SFTP server (`sftp.api.solo.one`; `sftp.api.sandbox.solo.one` in sandbox), signed in with SSH keys |
-| **Payload** | JSON records in the request body | A [JSONL file](/api-overview/furnishing/file-upload), or other formats through the **Furnish** dialog | JSONL files dropped into `jsonl_furnish_data/` |
+| **Payload** | JSON records in the request body | A [JSONL file](/api-overview/furnishing/file-upload), or other formats through the **Furnish** dialog | JSONL files dropped into `network_<network_id>/jsonl_furnish_data/` |
 | **Failure handling** | A failing record fails the whole request | Each record succeeds or fails on its own | Each record succeeds or fails on its own |
 | **Processing** | Synchronous — the response reflects the furnish | Asynchronous — tracked on the Uploads page | Asynchronous — ingestion starts when the upload lands |
 | **Best for** | Real-time furnishing from your onboarding flow | Occasional batches and historical loads | Recurring scheduled drops from core-banking or data-warehouse exports |
@@ -127,10 +127,10 @@ Request fields:
   strings), plus optional lists of verification records:
   `document_capture_events`, `biometric_capture_events`,
   `liveness_check_events`, `identity_document_identities`,
-  `identity_corroboration_events`, and `address_identities` (each address can
-  carry its own `address_capture_events`). SSN and date of birth together are
-  the key that matches the record to a consumer
-  [entity](/concepts/identity/entities).
+  `identity_corroboration_events`, `ssn_verification_events`, and
+  `address_identities` (each address can carry its own
+  `address_capture_events`). SSN and date of birth together are the key that
+  matches the record to a consumer [entity](/concepts/identity/entities).
 
 Response fields:
 
@@ -160,14 +160,16 @@ lists of `business_identity_verification_events`,
 You never name a mapping in a file. Each record's `_type` does it: the network's
 active [furnishing policies](/concepts/governance/furnishing-policies) (mappings)
 each claim a record type, and every record goes to each mapping that claims its
-type. Records no mapping claims are counted as unmatched — skipped without being
-treated as errors.
+type. A record no mapping claims is counted as **unmatched**. It is not counted
+as failed and never fails the file — but it isn't silent either: it raises the
+unmatched count and adds an entry to the upload's error list, "This record's
+schema does not match any ingest definition," naming the record type.
 
 ```mermaid
 flowchart TD
     R[File record: _type] --> PM[The network's active mappings]
     PM -->|a mapping claims the type| RUN[Ingest under each claiming mapping]
-    PM -->|no mapping claims it| UN[Unmatched — skipped, not an error]
+    PM -->|no mapping claims it| UN[Unmatched — reported, not failed]
 ```
 
 As a furnisher you state *facts* (network, record type, record); the network's
@@ -265,9 +267,10 @@ See [Querying](/api-overview/querying/overview) for the read half.
   </Accordion>
   <Accordion title="File accepted but no certificate appears">
     Most often the records were **unmatched**: no active mapping in the target
-    network claims their `_type`. Unmatched records are skipped deliberately,
-    not errored. The upload's results name the unmatched types — compare them
-    with the record types your network's feeds declare.
+    network claims their `_type`. Unmatched records don't count as failures and
+    don't fail the file, but they are reported — the upload's results carry the
+    unmatched count and name the unmatched types. Compare them with the record
+    types your network's feeds declare.
   </Accordion>
   <Accordion title="Validation errors on individual records">
     Common causes: missing required fields (all four consumer identity fields

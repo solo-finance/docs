@@ -52,7 +52,7 @@ SOLO-maintained default pipeline, identified by its `source_default_slug`:
 
 | `source_default_slug` | Records it ingests |
 |---|---|
-| `jsonl_mapping_default` | Consumer records — identity plus KYC verification events |
+| `jsonl_mapping_default` | Consumer records — identity plus the verification events of any Consumer-rooted product, the KYC certificate and the screening lists alike |
 | `jsonl_mapping_business_default` | Business records — identity plus KYB verification events |
 | `jsonl_furnish_projection` | Records of any shape, mapped onto the data graph by a single mapping document; used by feeds set up from the dashboard's **Furnish** dialog |
 
@@ -93,7 +93,7 @@ flowchart LR
 | `schema_version` | Version of the pipeline document schema the mapping conforms to. |
 | `source_default_slug` | Which default pipeline the mapping is derived from. |
 | `is_active` | Whether the mapping currently receives records. |
-| `mapping_metadata` | Routing and authoring metadata. Its `selector` is the routing rule that names the claimed record type — a clause matching the record's `/_type` against a value such as `kyc_certificate`. |
+| `mapping_metadata` | Routing and authoring metadata. Its `selector` is the routing rule that names the claimed record type — one `eq` clause matching the record's `/_type` against a value, such as the `mapping_events` that SOLO's shipped consumer default claims. |
 
 ## Reading policies via the API
 
@@ -123,6 +123,9 @@ curl -G https://api.sandbox.solo.one/v1/networks/policies/furnishing \
     "schema_version": "1.1",
     "source_default_slug": "jsonl_mapping_default",
     "is_active": true,
+    "mapping_metadata": {
+      "selector": { "path": "/_type", "op": "eq", "value": "mapping_events" }
+    },
     "created_at": "2025-12-12T18:03:11Z",
     "updated_at": "2025-12-30T09:41:00Z"
   }
