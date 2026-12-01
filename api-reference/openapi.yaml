@@ -1784,7 +1784,6 @@ components:
         employee_count:
           anyOf:
           - type: string
-            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
           - type: 'null'
           title: Employee Count
       type: object
