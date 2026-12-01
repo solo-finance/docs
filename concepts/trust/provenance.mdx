@@ -87,7 +87,7 @@ flowchart TB
     Filter --> Pick["Use the oldest qualifying record per model"]
     Pick --> Decision{Certificate complete?}
     Decision -- yes --> Cert["Issue certificate · 200, with per-source attribution"]
-    Decision -- no --> Empty["204 No Content"]
+    Decision -- no --> Empty["No certificate · 200, with missing_data_paths"]
 ```
 
 You can also narrow which contributors are considered: pass

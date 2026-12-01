@@ -179,8 +179,9 @@ sub-product:
 Summit Bank, a member of the same network with a valid consent for Jane, runs
 the *identical* query. Summit has furnished nothing about Jane, and none of its
 consents carries a grant naming Coastal, so none of Coastal's records are
-readable to it. With nothing to build a certificate from, the query returns
-**`204 No Content`**.
+readable to it. With nothing to build a certificate from, the query answers
+**`200` with a null `certificate_id`**, and `missing_data_paths` lists the
+sub-products it could not resolve.
 
 The query was authorized (membership plus consent), so this is not an error: an
 entitlement gap looks like *missing data*, not like a `403`. Run the same
@@ -199,8 +200,8 @@ missing without being billed.
 
 ## Troubleshooting: "why is this data missing?"
 
-Work down this checklist when a query returns `204` or a field you expected is
-empty:
+Work down this checklist when a query issues no certificate, or a field you
+expected is empty:
 
 1. **Was the data furnished at all, into a network you queried?** Data is
    network-bounded, and entitlement filters existing data — it can't surface

@@ -165,8 +165,9 @@ The most recent report is the one with the latest event date; reports without
 an event date rank last, and ties go to the most recently furnished.
 
 <Note>
-  Screening list queries always return `200 OK`. A clean result is expressed as
-  `"is_listed": false`, not as a `204`. Both queries are billable events and
+  A clean screening result is a positive statement, not an absent one: the
+  body says `"is_listed": false` rather than coming back empty. Both queries
+  are billable events and
   carry the [`X-Ref-Id` header](/api-overview/querying/overview#the-x-ref-id-header).
 </Note>
 

@@ -27,8 +27,8 @@ They fall into two families:
 
 - **Certificates** are consolidated, multi-part verification results assembled
   from data furnished by network participants. A query that resolves every
-  part *issues* a certificate;
-  otherwise it returns `204 No Content`.
+  part *issues* a certificate; otherwise it answers `200` with a null
+  `certificate_id` and names what was missing.
 - **Screening lists** are read-only checks for listings furnished about a
   consumer. They return a listing indicator plus details of the most recent
   listing, never a certificate, and always `200 OK`, with a clean result
@@ -38,7 +38,7 @@ They fall into two families:
 |---|---|---|
 | Furnishable via API | Yes — `/furnish` | No — furnishing pipeline only |
 | Issues an artifact | Yes — `certificate_id` | No |
-| Empty result | `204 No Content` | `200` with `is_listed: false` |
+| Empty result | `200` with `certificate_id: null` and `missing_data_paths` | `200` with `is_listed: false` |
 | Non-billable dry run | Yes — `/query/soft` | No |
 | Billable query event | Yes | Yes |
 
@@ -122,7 +122,8 @@ A product query reads consolidated data for one subject. It needs a
 ```
 
 See [Querying](/api-overview/querying/overview) for the full request anatomy,
-`200` vs `204` semantics, the `X-Ref-Id` audit header, and billing notes.
+what comes back when no certificate is issued, the `X-Ref-Id` audit header, and
+billing notes.
 
 ## Furnishing a product
 

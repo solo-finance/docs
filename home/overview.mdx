@@ -142,7 +142,7 @@ sequenceDiagram
     Note over P,N: 4. Query — read consolidated data
     P->>API: POST /v1/products/kyc_certificate_snapshot/query (consent_id)
     API->>N: resolve policy, consent, entitlement
-    N-->>P: consolidated certificate (or 204 if no result)
+    N-->>P: consolidated certificate (or what was missing)
 ```
 
 1. **Join a network.** Your organization is added to the network in the SOLO
@@ -157,8 +157,8 @@ sequenceDiagram
 4. **Query.** Ask a product for consolidated data, citing your `consent_id` and
    the networks to read. The result is assembled from what participants
    furnished, filtered through the querying policy and your entitlement. If the
-   available data cannot satisfy the policy, you receive an empty
-   `204 No Content` rather than a partial answer.
+   available data cannot satisfy the policy, no certificate is issued: you are
+   told which data was missing rather than handed a partial answer.
 
 ## How the pieces control access
 
@@ -190,8 +190,8 @@ If you learn best by doing, the [Quickstart](/home/quickstart) chains the full
 flow — access, consent, furnish, query — into a few `curl` commands. If you are
 about to write integration code, read [Authentication](/home/authentication) to
 set up your API key and [Errors](/home/errors) to handle failures correctly —
-in particular the difference between a `204` empty result, a `400` rejected
-operation, and a `422` malformed request.
+in particular the difference between a successful query that issues no
+certificate, a `400` rejected operation, and a `422` malformed request.
 
 For depth on any single building block, follow its link above into the
 concepts section. If your organization primarily contributes data, continue

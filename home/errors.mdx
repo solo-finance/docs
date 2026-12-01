@@ -60,7 +60,7 @@ Some responses use a **short shape** — just `{"detail": "..."}` with no
 | Code | Meaning on this API |
 | --- | --- |
 | `200 OK` | Success. The body contains the requested data. |
-| `204 No Content` | A product query ran but produced **no result**: the available data did not satisfy the querying policy. The body is empty; the `X-Ref-Id` header identifies the query. |
+| `204 No Content` | Reserved for a query that resolves with nothing to show. No endpoint returns it today — a certificate query that issues nothing answers `200` instead; see the note below. |
 | `400 Bad Request` | The request was structurally valid but the operation isn't (for example, a query that sends both `consent_id` and `consumer_identity_id`). |
 | `401 Unauthorized` | Missing, invalid, or revoked credential, or one that doesn't resolve to an account. |
 | `403 Forbidden` | Valid credential, but the operation isn't permitted. |
@@ -71,12 +71,13 @@ Some responses use a **short shape** — just `{"detail": "..."}` with no
 | `502` / `503` | Returned only by the AI-assisted mapping endpoints (`/v1/furnishing/mapping/suggest` and `/v1/furnishing/mapping/propose`) when the suggestion service is unavailable or busy. Retry shortly. |
 
 <Note>
-  A `204` is not an error. It means the query ran but the network could not
-  assemble a result that meets the querying policy for this subject. Log the
-  `X-Ref-Id` header before treating the response as "no data". To find out
-  what was missing without running another billable query, use the soft check
-  (`POST /v1/products/kyc_certificate_snapshot/query/soft`) and read its
-  `missing_data_paths`.
+  **"No result" is not an error, and not a `204`.** When a certificate query
+  runs but the network cannot assemble a result meeting the querying policy,
+  you get `200 OK` with `certificate_id` set to `null` and `missing_data_paths`
+  naming what was absent. Branch on `certificate_id`, not on the status code,
+  and log the `X-Ref-Id` header before treating the response as "no data". To
+  learn the same thing without a billable query, use the soft check
+  (`POST /v1/products/kyc_certificate_snapshot/query/soft`).
 </Note>
 
 ## Examples by status
@@ -247,8 +248,8 @@ the `X-Request-ID` header, and error envelopes repeat it in the body as
 field first and fall back to the header. Treat the value as an opaque string.
 
 Product queries also return an `X-Ref-Id` header: the ID of the recorded query
-event. On a `200` it matches the body's `provenance_event_id`; on a `204` it's
-the only identifier you get.
+event. It matches the body's `provenance_event_id`, and is present whether or
+not a certificate was issued.
 
 When contacting SOLO about a failed call, include:
 
@@ -283,7 +284,7 @@ to retry.
 | `401` | After fixing the credential | Retrying with the same credential fails the same way. |
 | `409` | Maybe | Re-read current state first; retry only if the conflict is resolved. |
 | `400`, `403`, `404`, `422` | No | The same request fails the same way. Fix the request, your roles, or the referenced resource. |
-| `204` | No | Not an error. Re-query only when you expect the underlying data to have changed. |
+| `200` with no certificate | No | Not an error. Re-query only when you expect the underlying data to have changed. |
 
 There are no published rate limits. Cap retry attempts anyway, so a transient
 failure doesn't turn into a loop of billable queries.

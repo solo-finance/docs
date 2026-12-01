@@ -35,8 +35,8 @@ want to check.
 | Billable | No | No |
 
 Because the coverage check ignores the policy's freshness and other filters, a
-`complete` coverage row does not mean a certificate query will return `200`,
-and an incomplete one does not mean it will return `204`. To predict the query
+`complete` coverage row does not mean a certificate query will issue a
+certificate, and an incomplete one does not mean it won't. To predict the query
 outcome, use the
 [soft check](/api-overview/querying/kyc-certificate-snapshot#soft-check-before-you-query).
 
@@ -157,7 +157,7 @@ unknown `product_id` also returns `404 RESOURCE_NOT_FOUND`.
   The coverage check does **not**:
 
   - apply the querying policy's filters, so it does not predict whether a
-    certificate query will return `200` or `204` (use the soft check for that);
+    certificate query will issue a certificate (use the soft check for that);
   - issue a certificate or return subject data values, only coverage flags and
     counts;
   - record a billable query event.

@@ -10,8 +10,8 @@ product gives all participants a common schema for one verification domain, so
 data furnished by one participant can be queried by another without bespoke
 integration.
 
-This tab is the high-level outline of each product. For request anatomy, `200`
-vs `204` semantics, billing, and the `X-Ref-Id` header, see
+This tab is the high-level outline of each product. For request anatomy, what
+comes back when no certificate is issued, billing, and the `X-Ref-Id` header, see
 [Network consumption](/api-overview/querying/overview).
 
 ## The catalog
@@ -34,13 +34,13 @@ coverage check utility.
 | What you get | A consolidated, multi-part verification result | A listing indicator plus details of the most recent listing |
 | Furnishable via API | Yes — `/furnish` | No — listings arrive through the [furnishing pipeline](/api-overview/furnishing/overview) |
 | Issues an artifact | Yes — `certificate_id` | No |
-| Empty result | `204 No Content` | `200` with `is_listed: false` |
+| Empty result | `200` with `certificate_id: null` and `missing_data_paths` | `200` with `is_listed: false` |
 | Billable query event | Yes | Yes |
 
 - **Certificates** are consolidated verification results assembled from data
   furnished by network participants. A query that resolves every part of the
-  certificate *issues* a certificate for the subject; otherwise it returns
-  `204 No Content`.
+  certificate *issues* a certificate for the subject; otherwise it answers
+  `200` with a null `certificate_id` and names what was missing.
 - **Lists** are read-only checks for listings furnished about a consumer. They
   always return `200 OK`, with a clean result expressed as `"is_listed": false`.
 

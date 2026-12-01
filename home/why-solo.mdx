@@ -72,7 +72,7 @@ Each contrast is backed by a feature that exists in the API today:
 | "Preserve completed verification work" | Furnished work is stored as attested verification events and resolved again on every future query — see [Trust assets](/concepts/trust/trust-assets). |
 | "Attributable" | Certificate sub-products carry the `furnishing_entity_id` and `attestation_event_id` of the furnished record they came from — see [Provenance](/concepts/trust/provenance). |
 | "Permissioned" | A query names its subject by `consent_id` or by profile ID, is limited to the networks it names, and returns only the fields your [entitlement](/concepts/governance/entitlement) allows. |
-| "How fresh must it be to count?" | [Querying policies](/concepts/governance/querying-policies) can require recent evidence (for example, a capture timestamp within a set number of days). If nothing meets the policy, the query returns `204`, not a stale answer. |
+| "How fresh must it be to count?" | [Querying policies](/concepts/governance/querying-policies) can require recent evidence (for example, a capture timestamp within a set number of days). If nothing meets the policy, no certificate is issued and the query names the data it was missing — never a stale answer. |
 | "Contribute *and* benefit" | Furnishing earns the [entitlement](/concepts/governance/entitlement) that lets you read a subject back later — contribution and consumption are the same loop. |
 | "Know before you pay" | The non-billable [coverage check](/api-overview/querying/coverage-check) shows which furnishers hold data for a subject, and the non-billable soft check (`POST /v1/products/kyc_certificate_snapshot/query/soft`) tells you whether a query would produce a certificate. |
 

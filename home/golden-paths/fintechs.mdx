@@ -182,8 +182,9 @@ two sponsor banks. The applicant is applying through Bank One's program
 
     `document_capture` comes from Bank One's record and `liveness_capture`
     from yours. `meta.policy_id` is Bank One's default policy, because Bank
-    One's network is first in `network_ids`. A `204` means the networks still
-    can't satisfy the policy; run the soft check again to see what's missing.
+    One's network is first in `network_ids`. A null `certificate_id` means the
+    networks still can't satisfy the policy; `missing_data_paths` says what's
+    absent.
   </Step>
 </Steps>
 
@@ -219,6 +220,6 @@ request and response fields.
     How your sponsor bank sets the policy you query under.
   </Card>
   <Card title="Querying overview" icon="magnifying-glass" href="/api-overview/querying/overview">
-    Request anatomy, 200 vs 204, and policies.
+    Request anatomy, what comes back, and policies.
   </Card>
 </CardGroup>

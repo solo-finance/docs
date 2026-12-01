@@ -61,7 +61,7 @@ and scope the read with `network_ids` plus an optional `policy_id` and
 `furnishing_entity_ids`. If you omit `policy_id`, the policy assigned to the
 first network in `network_ids` is applied.
 
-A `200 OK` means a certificate was issued:
+A `200 OK` with a `certificate_id` means a certificate was issued:
 
 ```json
 {
@@ -154,8 +154,8 @@ A `200 OK` means a certificate was issued:
   attestation timestamp, and the networks and policy it was resolved under.
 - `provenance_event_id`: the billable query event id, also returned in the
   `X-Ref-Id` response header.
-- `result`: the consolidated certificate. On a `200`, all three sub-products
-  are present.
+- `result`: the consolidated certificate. When a certificate is issued, all
+  three sub-products are present.
 - `result.meta`: the anchor `network_id` and the `policy_id` that was applied
   (`null` when catalog defaults applied).
 
@@ -172,11 +172,11 @@ pass, or the policy assigned to the first network), and selects the
 result's `meta.network_id` is anchored to the **first** network in your request.
 List your primary network first.
 
-## When you get a 204
+## When no certificate is issued
 
-The endpoint returns `204 No Content` when *no certificate could be created
-because the available data did not satisfy the policy*. You'll receive a `204`
-when:
+The endpoint answers `200 OK` with `certificate_id` set to `null` when *no
+certificate could be created because the available data did not satisfy the
+policy*. That happens when:
 
 - any of the three sub-products (identity, ownership & control, or
   risk/compliance) has no furnished record in the queried networks that passes
@@ -185,8 +185,30 @@ when:
 - you passed an explicit `policy_id` that selects specific data fields, and the
   resolved certificate leaves one of those fields empty.
 
-The body is empty; the `X-Ref-Id` header is still present and the query is
-still a recorded, billable event.
+The body names what was absent in `missing_data_paths` — each entry either a
+sub-product that resolved to nothing or a policy-required field path that
+resolved empty:
+
+```json
+{
+  "certificate_id": null,
+  "provenance_event_id": "7b2d9c4e-…",
+  "business_identity_id": "4f6e2a90-…",
+  "missing_data_paths": [
+    "business_ownership_control_verification",
+    "business_risk_compliance_assessment"
+  ],
+  "result": {
+    "meta": { "network_id": "9f1c0c2e-…", "policy_id": "5e7d2a14-…" }
+  }
+}
+```
+
+No resolved values are returned: `result` is reduced to its `meta`. The
+`X-Ref-Id` header is still present and the query is still a recorded, billable
+event. This matches the
+[KYC behaviour](/api-overview/querying/kyc-certificate-snapshot#when-no-certificate-is-issued)
+exactly.
 
 ## Soft check before you query
 
@@ -352,7 +374,7 @@ issued.
 <DashboardQueryingKybCertificateSnapshot />
 <CardGroup cols={2}>
   <Card title="Querying" icon="magnifying-glass" href="/api-overview/querying/overview">
-    Request anatomy, 200 vs 204, billing, and the X-Ref-Id header.
+    Request anatomy, what comes back, billing, and the X-Ref-Id header.
   </Card>
   <Card title="Coverage check" icon="list-radio" href="/api-overview/querying/coverage-check">
     See which institutions have furnished which fields for a subject.

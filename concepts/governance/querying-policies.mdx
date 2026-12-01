@@ -218,7 +218,8 @@ curl -X POST https://api.sandbox.solo.one/v1/products/kyc_certificate_snapshot/q
 Any other `policy_id`, including one that doesn't exist, fails the query with
 `404 RESOURCE_NOT_FOUND`. When you name a policy explicitly, a
 certificate is issued only if every data field the policy selects is
-populated; otherwise the query returns `204 No Content`.
+populated; otherwise the query answers `200` with a null `certificate_id` and
+lists the unpopulated fields in `missing_data_paths`.
 
 **Without `policy_id`**, SOLO uses the active policy assigned as the default
 for the **first** network in `network_ids` on today's date, and applies it

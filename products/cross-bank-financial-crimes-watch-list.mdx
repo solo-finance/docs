@@ -59,7 +59,8 @@ curl -X POST https://api.sandbox.solo.one/v1/products/cross_bank_financial_crime
 }
 ```
 
-A clean result is `"is_listed": false` (always `200 OK`, never `204`). When any
+A clean result is stated outright as `"is_listed": false`, never an empty
+body. When any
 report for the consumer is visible in the queried networks, `is_listed` is
 `true` and the detail fields describe the most recent report: who reported it,
 the event date, the category (`money_laundering`, `terrorist_financing`, or

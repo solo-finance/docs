@@ -92,14 +92,13 @@ whether a KYC certificate can be issued for a consumer — and then query it.
     }
     ```
 
-    - `issuable` — whether the same query would return a certificate (`200`)
-      rather than `204`.
+    - `issuable` — whether the same query would issue a certificate.
     - `matched_models` — the kinds of verification evidence found for this
       consumer.
     - `missing_data_paths` — certificate fields the querying policy requires
       that are still empty. Empty when `issuable` is `true`.
 
-    If `issuable` is `false`, the query would return `204`. Furnish the missing
+    If `issuable` is `false`, the query would issue no certificate. Furnish the missing
     evidence (see
     [Furnishing your first entity](/home/quickstart/furnish-an-entity)) or
     query different networks, then check again. To see which furnishers hold
@@ -194,19 +193,18 @@ whether a KYC certificate can be issued for a consumer — and then query it.
   network in `network_ids` applies to every network in the query;
   `result.meta.policy_id` tells you which policy was used.
 
-## 200 vs 204, and the X-Ref-Id header
+## Two healthy outcomes, and the X-Ref-Id header
 
-A query has two healthy outcomes:
+A query that resolves answers `200 OK` either way. Branch on `certificate_id`:
 
-- **`200 OK`** — the available data satisfied the querying policy and a
-  certificate was issued. The body is the consolidated result above.
-- **`204 No Content`** — the query ran, but no certificate could be issued from
-  the data available to you. The body is empty. The soft check in step 2
-  predicts this.
+- **`certificate_id` set** — the available data satisfied the querying policy
+  and a certificate was issued. The body is the consolidated result above.
+- **`certificate_id` null** — the query ran, but no certificate could be issued
+  from the data available to you. `missing_data_paths` names what was absent,
+  and `result` carries no values. The soft check in step 2 predicts this.
 
 Both outcomes carry an **`X-Ref-Id` response header** — the ID of the recorded
-query event. On a `200` it equals the body's `provenance_event_id`; on a `204`
-it's the only identifier you get, so log it.
+query event, matching the body's `provenance_event_id`. Log it either way.
 
 ## Inspect the result
 
@@ -296,11 +294,12 @@ with the same request. Queries that use it then return `403`.
     `network_ids` (with at least one entry) is required on every query. The
     `detail` names the first invalid input.
   </Accordion>
-  <Accordion title="204 — query ran but no certificate">
-    Empty body, status `204`, with an `X-Ref-Id` header. The data available to
-    you didn't satisfy the querying policy. Run the soft check
-    (`POST /v1/products/kyc_certificate_snapshot/query/soft`) and read
-    `missing_data_paths` to see what's missing.
+  <Accordion title="200 with a null certificate_id — query ran but no certificate">
+    The data available to you didn't satisfy the querying policy. Read
+    `missing_data_paths` in the same response to see what was absent — you
+    don't need a second call. The non-billable soft check
+    (`POST /v1/products/kyc_certificate_snapshot/query/soft`) reports the same
+    paths before you spend a query.
   </Accordion>
 </AccordionGroup>
 

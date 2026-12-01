@@ -65,7 +65,7 @@ and scope the read with `network_ids` plus an optional `policy_id` and
 `furnishing_entity_ids`. If you omit `policy_id`, the policy assigned to the
 first network in `network_ids` is applied.
 
-A `200 OK` means a certificate was issued:
+A `200 OK` with a `certificate_id` means a certificate was issued:
 
 ```json
 {
@@ -223,8 +223,8 @@ A `200 OK` means a certificate was issued:
 - `provenance_event_id`: the billable query event id; the same value is
   returned in the `X-Ref-Id` response header. Quote it to support and keep it in
   your audit log.
-- `result`: the consolidated certificate. On a `200`, all nine sub-products are
-  present.
+- `result`: the consolidated certificate. When a certificate is issued, all
+  nine sub-products are present.
 - `result.meta`: the anchor `network_id` and the `policy_id` that was applied
   (`null` when catalog defaults applied).
 
@@ -245,8 +245,8 @@ flowchart LR
     B --> C[Apply querying policy<br/>filters + freshness]
     C --> D[Pick oldest matching record<br/>per sub-product]
     D --> E{All nine sub-products<br/>resolved?}
-    E -- yes --> F[Issue certificate · 200]
-    E -- no --> G[No certificate · 204]
+    E -- yes --> F[200 · certificate issued]
+    E -- no --> G[200 · no certificate,<br/>missing_data_paths]
 ```
 
 The query gathers furnished records across every network in `network_ids` and
@@ -256,11 +256,11 @@ policy assigned to the first network. For each sub-product it selects the
 `meta.network_id` is anchored to the **first** network in your request. List
 your primary network first.
 
-## When you get a 204
+## When no certificate is issued
 
-The endpoint returns `204 No Content` when *no certificate could be created
-because the available data did not satisfy the policy*. Concretely, a `204` is
-returned when:
+The endpoint answers `200 OK` with `certificate_id` set to `null` when *no
+certificate could be created because the available data did not satisfy the
+policy*. Concretely, that happens when:
 
 - any of the nine sub-products has no furnished record in
   the queried networks that passes the policy's filters, for example because
@@ -269,16 +269,41 @@ returned when:
 - you passed an explicit `policy_id` that selects specific data fields, and the
   resolved certificate leaves one of those fields empty.
 
-The body is empty. The response still carries the `X-Ref-Id` header, and the
-query is still a recorded, billable event.
+The body names what was absent in `missing_data_paths` — the same paths the
+[soft check](#soft-check-before-you-query) reports — so you can tell a gap in
+the furnished data from a policy that asks for more than the network holds:
+
+```json
+{
+  "certificate_id": null,
+  "provenance_event_id": "7b2d9c4e-…",
+  "consumer_identity_id": "7c9e6679-…",
+  "missing_data_paths": [
+    "biometric_capture",
+    "document_capture.data.document_type",
+    "liveness_review"
+  ],
+  "result": {
+    "meta": { "network_id": "9f1c0c2e-…", "policy_id": "5e7d2a14-…" }
+  }
+}
+```
+
+Entries are either a **certificate sub-product** that resolved to nothing, or a
+**policy-required field path** that resolved empty.
+
+No resolved values are returned: `result` is reduced to its `meta`, so the
+response tells you the shape of the gap and nothing about the data behind it.
+The response carries the `X-Ref-Id` header, and the query is a recorded,
+billable event.
 
 ## Soft check before you query
 
 `POST /v1/products/kyc_certificate_snapshot/query/soft` takes the **same
 request body** as the query and runs the same resolution, as a non-billable
 dry run. It issues no certificate, records no query event, and returns no
-subject data values. On success it always returns `200 OK` with a body, never
-`204`:
+subject data values. The difference from the query is what it costs and what it
+leaves behind, not the status code — both answer `200 OK` with a body:
 
 ```bash
 curl -X POST https://api.sandbox.solo.one/v1/products/kyc_certificate_snapshot/query/soft \
@@ -307,7 +332,7 @@ curl -X POST https://api.sandbox.solo.one/v1/products/kyc_certificate_snapshot/q
 
 | Field | Meaning |
 |---|---|
-| `issuable` | Whether the same query, run now, would issue a certificate (`200`) rather than return `204`. |
+| `issuable` | Whether the same query, run now, would issue a certificate rather than come back with `certificate_id` null. |
 | `missing_data_paths` | The sub-products that didn't resolve (for example `liveness_capture`), plus any data fields selected by an explicit `policy_id` that would be empty. Empty when `issuable` is `true`. |
 | `matched_models` | The product models whose capture-side sub-product resolved (for example `DocumentCaptureEvent` for `document_capture`). Review sub-products are not listed separately; if one would be absent, `issuable` is `false`. |
 
@@ -506,7 +531,7 @@ issued.
 <DashboardQueryingKycCertificateSnapshot />
 <CardGroup cols={2}>
   <Card title="Querying" icon="magnifying-glass" href="/api-overview/querying/overview">
-    Request anatomy, 200 vs 204, billing, and the X-Ref-Id header.
+    Request anatomy, what comes back, billing, and the X-Ref-Id header.
   </Card>
   <Card title="Coverage check" icon="list-radio" href="/api-overview/querying/coverage-check">
     See which institutions have furnished which fields for a subject.

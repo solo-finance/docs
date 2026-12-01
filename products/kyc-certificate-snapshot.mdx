@@ -58,14 +58,16 @@ curl -X POST https://api.sandbox.solo.one/v1/products/kyc_certificate_snapshot/q
 
 A `200 OK` means a certificate was issued: the response carries a
 `certificate_id`, the billable `provenance_event_id`, and a `result` block with
-all nine sub-products. A `204 No Content` means the furnished data could not
-satisfy the policy; it is still a billable query. To find out first without
+all nine sub-products. A null `certificate_id` means the furnished data could
+not satisfy the policy, and `missing_data_paths` names what was absent; it is
+still a billable query. To find out first without
 being billed, call `POST /v1/products/kyc_certificate_snapshot/query/soft` with
 the same body.
 
 <Card title="Full field reference & response schema" icon="book" href="/api-overview/querying/kyc-certificate-snapshot">
   The complete KYC certificate deep dive: the full response, how it resolves
-  across networks, the `204` rules, the soft check, and the field reference.
+  across networks, what comes back when nothing is issued, the soft check, and
+  the field reference.
 </Card>
 
 ## Related

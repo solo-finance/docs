@@ -52,7 +52,8 @@ curl -X POST https://api.sandbox.solo.one/v1/products/bank_specific_bad_actor_li
 }
 ```
 
-A clean result is `"is_listed": false` (always `200 OK`, never `204`). When any
+A clean result is stated outright as `"is_listed": false`, never an empty
+body. When any
 listing for the consumer is visible in the queried networks, `is_listed` is
 `true` and the detail fields describe the most recent listing: who placed it,
 the reason code (`account_abuse`, `fraud`, or `policy_violation`), the bank's

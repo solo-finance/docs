@@ -139,36 +139,54 @@ The shape of `result` is product-specific. See the per-product pages for the
 the `policy_id` that was applied (explicit or assigned; `null` when catalog
 defaults applied).
 
-## 200 vs 204
+## When no certificate is issued
 
-Certificate query endpoints distinguish two successful outcomes:
+A certificate query that resolves answers `200 OK` whether or not a
+certificate was issued. What changes is the body:
 
-| Status | Meaning | Body |
-|---|---|---|
-| `200 OK` | The query resolved and a certificate was issued. | The product's response schema. |
-| `204 No Content` | The query resolved, but the furnished data did not satisfy the policy, so no certificate was created. | **Empty.** |
+| Outcome | `certificate_id` | `missing_data_paths` | `result` |
+|---|---|---|---|
+| A certificate was issued | The new certificate's id | Absent | The resolved sub-products |
+| The data did not satisfy the policy | `null` | What came up empty | Its `meta` only — no resolved values |
 
-`204` is not an error. It means the network looked, applied the policy, and
-found the furnished data falls short. For example, a required sub-product was
-never furnished, or the data is older than the policy's freshness window
-allows. Treat `204` as "queried, nothing to show."
+A `null` `certificate_id` is not an error. It means the network looked, applied
+the policy, and found the furnished data falls short — a required sub-product
+was never furnished, say, or what was furnished is older than the policy's
+freshness window allows. `missing_data_paths` names each certificate
+sub-product and policy-required field that resolved empty, so the answer is
+actionable: ask the furnisher for what's missing, widen `network_ids`, or
+adjust the policy.
 
-Screening lists never return `204`; a clean result is `200` with
+When no certificate is issued you receive **none of the values that were
+found** — `result` is reduced to its `meta`. You learn the shape of the gap,
+never the data behind it.
+
+Screening lists work differently: a clean result is `200` with
 `"is_listed": false`.
 
 <Note>
-  A `204` response still carries the `X-Ref-Id` header, because the query
-  itself was resolved and recorded. To avoid paying for predictable `204`s, run
-  the non-billable [soft check](/api-overview/querying/kyc-certificate-snapshot#soft-check-before-you-query)
+  **On `204 No Content`.** Certificate queries once answered an unsatisfied
+  policy with an empty `204`. They no longer do, and no product endpoint
+  returns `204` today — every query that resolves carries a body. The status
+  stays reserved in the query response machinery for "queried, nothing to
+  show", so a tolerant client may still handle it, but nothing currently
+  produces it.
+</Note>
+
+<Note>
+  Both outcomes carry the `X-Ref-Id` header, because the query was resolved and
+  recorded either way — and both are billable. To find out whether a
+  certificate can be issued without paying for the answer, run the non-billable
+  [soft check](/api-overview/querying/kyc-certificate-snapshot#soft-check-before-you-query)
   (`POST /v1/products/{kyc,kyb}_certificate_snapshot/query/soft`) first.
 </Note>
 
 ## The `X-Ref-Id` header
 
-Every product query response, `200` and `204` alike, includes an `X-Ref-Id`
-response header. Its value is the **query event id**: the durable identifier of
-this query in the network's audit trail. On `200` responses the same value also
-appears in the body as `provenance_event_id`.
+Every product query response includes an `X-Ref-Id` response header, whether or
+not a certificate was issued. Its value is the **query event id**: the durable
+identifier of this query in the network's audit trail. When a certificate is
+issued, the same value also appears in the body as `provenance_event_id`.
 
 ```text
 HTTP/1.1 200 OK
@@ -195,17 +213,20 @@ records it used.
 ## Billing
 
 - Every call to a product's `/query` endpoint that resolves is recorded as a
-  query event and is billable. For certificates this includes `204`
-  responses; for screening lists it includes `"is_listed": false` results.
+  query event and is billable. For certificates this includes responses where
+  no certificate was issued; for screening lists it includes
+  `"is_listed": false` results.
 - The certificate soft check (`POST /v1/products/{kyc,kyb}_certificate_snapshot/query/soft`)
   and the [coverage check](/api-overview/querying/coverage-check)
   (`POST /v1/products/check`) are **not** billable and record no query event.
 - Pricing is not covered in this documentation.
 
 <Warning>
-  A `204 No Content` response is still a resolved, billable query. If your
-  integration retries on `204`, every retry is another billable event. Use the
-  soft check to avoid querying subjects whose data cannot satisfy your policy.
+  A query that issues no certificate is still a resolved, billable query. If
+  your integration retries when `certificate_id` comes back `null`, every retry
+  is another billable event — and retrying changes nothing until the missing
+  data is furnished. Read `missing_data_paths` instead, and use the soft check
+  to avoid querying subjects whose data cannot satisfy your policy.
 </Warning>
 
 ## Multi-network queries
@@ -288,17 +309,19 @@ Domain errors use the standard envelope
 | `422 Unprocessable Entity` | none | The body failed schema validation (e.g. `network_ids` missing or empty). The short `{"detail": "<field path>: <message>"}` shape names the field. |
 | `500 Internal Server Error` | `INTERNAL_ERROR`, `OPERATION_FAILED`, or `UNKNOWN_ERROR` | Server-side failure. Quote the `request_id` to support. |
 
-`204 No Content` is **not** in this table: it's a success status meaning the
-policy's requirements were not met by the furnished data.
+"No certificate was issued" is **not** in this table: it is a successful `200`
+meaning the policy's requirements were not met by the furnished data, not a
+failure. See [When no certificate is issued](#when-no-certificate-is-issued).
 
 ## Integration checklist
 
 1. **Record consent once, reuse it** for repeated queries of the same subject
    until it expires.
-2. **Soft-check before certificate queries** when a `204` would hurt your UX or
-   your budget. It's free and takes the same body as the query.
-3. **Handle `204` as a first-class outcome**, not an error: branch your flow on
-   "no certificate" rather than retrying.
+2. **Soft-check before certificate queries** when an unissued certificate would
+   hurt your UX or your budget. It's free and takes the same body as the query.
+3. **Branch on `certificate_id`, not on the status code.** A query that issues
+   no certificate is a `200`; treat it as a first-class outcome and read
+   `missing_data_paths` rather than retrying.
 4. **Persist `provenance_event_id` / `X-Ref-Id`** alongside your own decision
    records for audit, support, and billing reconciliation.
 
@@ -311,7 +334,7 @@ Reuse is governed by separate controls, each defined in its own place:
 | **Consent** | Whose data a query is about, and until when the consent can be used | [Consent](/concepts/identity/consent) |
 | **Network membership** | Which networks you can read from | [Networks](/concepts/governance/networks) |
 | **Querying policy** | Which furnished records a certificate may use, and how fresh they must be | [Querying policies](/concepts/governance/querying-policies) |
-| **`204` on insufficiency** | No certificate is issued from data that fails the policy | This page, [200 vs 204](#200-vs-204) |
+| **Issuance on sufficiency** | No certificate is issued from data that fails the policy | This page, [When no certificate is issued](#when-no-certificate-is-issued) |
 
 <DashboardQueryingOverview />
 
